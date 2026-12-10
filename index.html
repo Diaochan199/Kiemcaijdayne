@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#141816" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>kiemcaijdayne</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --ink: #0e1210;
+      --paper: #141816;
+      --panel: #1b211e;
+      --raised: #222a26;
+      --line: #2e3832;
+      --fg: #e6eadf;
+      --muted: #a3aa9c;
+      --faint: #7c8476;
+      --accent: #6fbf8c;
+      --accent-fg: #0e1a13;
+      --warn: #e0a15a;
+      --kw: #8fd4a8;
+      --str: #e8b07a;
+      --num: #8ec8e0;
+      --cm: #7d867c;
+      --fn: #b7c4ef;
+      --font: "IBM Plex Sans", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    [data-theme="light"] {
+      --ink: #10140f;
+      --paper: #efe8d8;
+      --panel: #e7dfcc;
+      --raised: #f6f1e4;
+      --line: #d2c6ad;
+      --fg: #1c2218;
+      --muted: #6d6556;
+      --faint: #908674;
+      --accent: #1f6b4a;
+      --accent-fg: #f4f7f2;
+      --warn: #a15c24;
+      --kw: #1b5e3b;
+      --str: #8a4b1f;
+      --num: #1d5c78;
+      --cm: #7a7264;
+      --fn: #3d4f8a;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--paper);
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    button, select, input { font: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--raised);
+      color: var(--fg);
+      border-radius: 8px;
+      min-height: 40px;
+      padding: 0 12px;
+    }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    button.ghost { border-color: transparent; background: transparent; }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      flex: 1;
+      min-width: 0;
+    }
+    header .sub { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--raised);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 8px 12px 0;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 8px 8px 0 0;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--muted);
+      white-space: nowrap;
+      max-width: 160px;
+    }
+    .tab.active {
+      background: var(--paper);
+      color: var(--fg);
+      border-color: var(--line);
+    }
+    .tab .close {
+      border: none;
+      background: transparent;
+      min-height: 24px;
+      padding: 0 4px;
+      color: var(--faint);
+    }
+    .editor-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+    }
+    .gutter {
+      width: 3rem;
+      flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      color: var(--faint);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 22px;
+      text-align: right;
+      padding: 12px 6px 12px 0;
+      overflow: hidden;
+      user-select: none;
+    }
+    .gutter div { height: 22px; }
+    .editor-pane {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+    }
+    #editor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      outline: none;
+      resize: none;
+      padding: 12px;
+      background: transparent;
+      color: transparent;
+      caret-color: var(--accent);
+      font-family: var(--mono);
+      font-size: 15px;
+      line-height: 22px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: auto;
+    }
+    #highlight {
+      position: absolute;
+      inset: 0;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 15px;
+      line-height: 22px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: hidden;
+      pointer-events: none;
+      color: var(--fg);
+    }
+    .hl-kw { color: var(--kw); font-weight: 600; }
+    .hl-str { color: var(--str); }
+    .hl-num { color: var(--num); }
+    .hl-cm { color: var(--cm); font-style: italic; }
+    .hl-fn { color: var(--fn); }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    footer select {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 6px;
+      color: var(--fg);
+    }
+    .find-bar {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: var(--raised);
+      border-bottom: 1px solid var(--line);
+      align-items: center;
+    }
+    .find-bar.open { display: flex; }
+    .find-bar input {
+      flex: 1;
+      min-width: 120px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      padding: 0 10px;
+      outline: none;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 72px;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .sheet {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 40;
+      place-items: end center;
+    }
+    .sheet.open { display: grid; }
+    .sheet .card {
+      width: min(100%, 420px);
+      background: var(--raised);
+      border: 1px solid var(--line);
+      border-radius: 12px 12px 0 0;
+      padding: 16px;
+    }
+    .sheet h2 { margin: 0 0 8px; font-size: 16px; }
+    .sheet p, .sheet ol { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .sheet ol { padding-left: 20px; }
+    .row { display: flex; gap: 8px; justify-content: flex-end; }
+    @media (min-width: 640px) {
+      .sheet { place-items: center; }
+      .sheet .card { border-radius: 12px; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <header>
+    <h1>kiemcaijdayne <span class="sub">sổ tay · mã nguồn</span></h1>
+    <button type="button" id="btnInstall" class="ghost" title="Cài app">Cài</button>
+    <button type="button" id="btnTheme" class="ghost" title="Đổi giao diện">◐</button>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="toolbar">
+    <button type="button" id="btnNew">Mới</button>
+    <button type="button" id="btnOpen">Mở</button>
+    <button type="button" id="btnSave" class="primary">Lưu</button>
+    <button type="button" id="btnFind">Tìm</button>
+    <button type="button" id="btnUndo" disabled>↶</button>
+    <button type="button" id="btnRedo" disabled>↷</button>
+  </div>
+
+  <div class="find-bar" id="findBar">
+    <input id="findInput" placeholder="Tìm…" autocomplete="off" />
+    <input id="replaceInput" placeholder="Thay bằng…" autocomplete="off" />
+    <button type="button" id="btnReplace">Thay 1</button>
+    <button type="button" id="btnReplaceAll">Thay hết</button>
+    <button type="button" id="btnFindClose" class="ghost">Đóng</button>
+  </div>
+
+  <div class="editor-wrap">
+    <div class="gutter" id="gutter"></div>
+    <div class="editor-pane">
+      <pre id="highlight" aria-hidden="true"></pre>
+      <textarea id="editor" spellcheck="false" aria-label="Vùng soạn thảo"></textarea>
+    </div>
+  </div>
+
+  <footer>
+    <span id="fileName">chao-mung.md</span>
+    <select id="lang">
+      <option value="markdown">Markdown</option>
+      <option value="plain">Văn bản</option>
+      <option value="javascript">JavaScript</option>
+      <option value="typescript">TypeScript</option>
+      <option value="python">Python</option>
+      <option value="java">Java</option>
+      <option value="cpp">C++</option>
+      <option value="html">HTML</option>
+      <option value="css">CSS</option>
+      <option value="json">JSON</option>
+      <option value="sql">SQL</option>
+      <option value="bash">Bash</option>
+    </select>
+    <span id="stats" style="margin-left:auto"></span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <input type="file" id="fileInput" hidden accept=".txt,.md,.js,.ts,.py,.java,.cpp,.c,.h,.html,.css,.json,.sql,.sh,.log,text/*" />
+
+  <div class="sheet" id="installSheet">
+    <div class="card">
+      <h2>Cài như ứng dụng</h2>
+      <p id="installNote">Trang phải được mở bằng đường link https (không phải mở file trong máy).</p>
+      <ol>
+        <li>Chrome → menu ⋮</li>
+        <li>Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b></li>
+        <li>Mở icon kiemcaijdayne lần sau</li>
+      </ol>
+      <div class="row">
+        <button type="button" id="btnInstallClose">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE = "kiemcaijdayne.local.v1";
+    const WELCOME = `# Chào mừng đến kiemcaijdayne
+
+Sổ tay & soạn mã trên điện thoại. Nội dung lưu ngay trên máy này.
+
+## Thử nhanh
+1. Gõ vài dòng — hoàn tác / làm lại được.
+2. Đổi ngôn ngữ ở thanh dưới để tô màu.
+3. Tìm & thay, mở / lưu tệp.
+4. Menu Chrome → Thêm vào màn hình chính để dùng như app.
+`;
+
+    const KW = /\b(?:if|else|for|while|return|class|function|const|let|var|import|export|from|async|await|true|false|null|None|True|False|def|public|private|static|void|int|new|this|try|catch|switch|case|break|continue|package|include|struct|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE)\b/g;
+
+    /** @type {{id:string,name:string,lang:string,content:string,saved:string}[]} */
+    let docs = [];
+    let activeId = "";
+    let undo = [];
+    let redo = [];
+    let theme = "dark";
+
+    const $ = (id) => document.getElementById(id);
+    const editor = $("editor");
+    const highlight = $("highlight");
+    const gutter = $("gutter");
+
+    function uid() { return Math.random().toString(36).slice(2, 9); }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch { return null; }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE, JSON.stringify({ docs, activeId, theme }));
+    }
+
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function active() {
+      return docs.find((d) => d.id === activeId) || docs[0];
+    }
+
+    function detectLang(name) {
+      const ext = (name.split(".").pop() || "").toLowerCase();
+      const map = {
+        md: "markdown", markdown: "markdown", txt: "plain", log: "plain",
+        js: "javascript", mjs: "javascript", jsx: "javascript",
+        ts: "typescript", tsx: "typescript", py: "python", java: "java",
+        cpp: "cpp", cc: "cpp", h: "cpp", c: "cpp", html: "html", htm: "html",
+        css: "css", json: "json", sql: "sql", sh: "bash", bash: "bash",
+      };
+      return map[ext] || "plain";
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function tokenize(line, lang) {
+      if (lang === "plain" || lang === "markdown") {
+        if (/^\s*#{1,6}\s/.test(line)) return `<span class="hl-kw">${escapeHtml(line)}</span>`;
+        return escapeHtml(line);
+      }
+      let out = "";
+      let i = 0;
+      while (i < line.length) {
+        if (line[i] === "/" && line[i + 1] === "/") {
+          out += `<span class="hl-cm">${escapeHtml(line.slice(i))}</span>`;
+          break;
+        }
+        if ((lang === "python" || lang === "bash") && line[i] === "#") {
+          out += `<span class="hl-cm">${escapeHtml(line.slice(i))}</span>`;
+          break;
+        }
+        const q = line[i];
+        if (q === '"' || q === "'" || q === "`") {
+          let j = i + 1;
+          while (j < line.length) {
+            if (line[j] === "\\") { j += 2; continue; }
+            if (line[j] === q) { j++; break; }
+            j++;
+          }
+          out += `<span class="hl-str">${escapeHtml(line.slice(i, j))}</span>`;
+          i = j;
+          continue;
+        }
+        if (/\d/.test(line[i])) {
+          let j = i + 1;
+          while (j < line.length && /[\d._xXa-fA-F]/.test(line[j])) j++;
+          out += `<span class="hl-num">${escapeHtml(line.slice(i, j))}</span>`;
+          i = j;
+          continue;
+        }
+        if (/[A-Za-z_$]/.test(line[i])) {
+          let j = i + 1;
+          while (j < line.length && /[A-Za-z0-9_$]/.test(line[j])) j++;
+          const w = line.slice(i, j);
+          KW.lastIndex = 0;
+          if (KW.test(w)) out += `<span class="hl-kw">${escapeHtml(w)}</span>`;
+          else if (line[j] === "(") out += `<span class="hl-fn">${escapeHtml(w)}</span>`;
+          else out += escapeHtml(w);
+          i = j;
+          continue;
+        }
+        out += escapeHtml(line[i]);
+        i++;
+      }
+      return out || " ";
+    }
+
+    function paint() {
+      const doc = active();
+      if (!doc) return;
+      const lines = doc.content.split("\n");
+      highlight.innerHTML = lines.map((l) => tokenize(l, doc.lang) || " ").join("\n") + "\n";
+      gutter.innerHTML = lines.map((_, i) => `<div>${i + 1}</div>`).join("");
+      const words = doc.content.trim() ? doc.content.trim().split(/\s+/).length : 0;
+      $("stats").textContent = `${lines.length} dòng · ${words} từ · ${doc.content.length} ký tự`;
+      $("fileName").textContent = doc.name + (doc.content !== doc.saved ? " · chưa lưu" : "");
+      $("lang").value = doc.lang;
+      $("btnUndo").disabled = undo.length === 0;
+      $("btnRedo").disabled = redo.length === 0;
+    }
+
+    function renderTabs() {
+      $("tabs").innerHTML = docs.map((d) => {
+        const dirty = d.content !== d.saved ? "● " : "";
+        return `<div class="tab ${d.id === activeId ? "active" : ""}" data-id="${d.id}">
+          <span class="name">${dirty}${escapeHtml(d.name)}</span>
+          <button type="button" class="close" data-close="${d.id}" aria-label="Đóng">×</button>
+        </div>`;
+      }).join("");
+    }
+
+    function setEditor(content, keepUndo) {
+      if (!keepUndo) {
+        const cur = active();
+        if (cur && cur.content !== content) {
+          undo.push(cur.content);
+          if (undo.length > 80) undo.shift();
+          redo = [];
+        }
+      }
+      const doc = active();
+      doc.content = content;
+      editor.value = content;
+      paint();
+      save();
+    }
+
+    function switchTo(id) {
+      activeId = id;
+      undo = [];
+      redo = [];
+      editor.value = active().content;
+      renderTabs();
+      paint();
+      save();
+    }
+
+    function init() {
+      const data = load();
+      if (data && Array.isArray(data.docs) && data.docs.length) {
+        docs = data.docs;
+        activeId = data.activeId || docs[0].id;
+        theme = data.theme || "dark";
+      } else {
+        const id = uid();
+        docs = [{ id, name: "chao-mung.md", lang: "markdown", content: WELCOME, saved: WELCOME }];
+        activeId = id;
+      }
+      document.body.dataset.theme = theme;
+      editor.value = active().content;
+      renderTabs();
+      paint();
+    }
+
+    editor.addEventListener("input", () => setEditor(editor.value));
+    editor.addEventListener("scroll", () => {
+      highlight.scrollTop = editor.scrollTop;
+      highlight.scrollLeft = editor.scrollLeft;
+      gutter.scrollTop = editor.scrollTop;
+    });
+
+    $("tabs").addEventListener("click", (e) => {
+      const close = e.target.closest("[data-close]");
+      if (close) {
+        const id = close.getAttribute("data-close");
+        docs = docs.filter((d) => d.id !== id);
+        if (!docs.length) {
+          const nid = uid();
+          docs = [{ id: nid, name: "moi.txt", lang: "plain", content: "", saved: "" }];
+          activeId = nid;
+        } else if (activeId === id) {
+          activeId = docs[docs.length - 1].id;
+        }
+        undo = []; redo = [];
+        editor.value = active().content;
+        renderTabs(); paint(); save();
+        return;
+      }
+      const tab = e.target.closest("[data-id]");
+      if (tab) switchTo(tab.getAttribute("data-id"));
+    });
+
+    $("btnNew").onclick = () => {
+      const id = uid();
+      docs.push({ id, name: "moi.txt", lang: "plain", content: "", saved: "" });
+      switchTo(id);
+      toast("Tệp mới");
+    };
+
+    $("btnOpen").onclick = () => $("fileInput").click();
+    $("fileInput").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const id = uid();
+      docs.push({ id, name: file.name, lang: detectLang(file.name), content: text, saved: text });
+      switchTo(id);
+      toast("Đã mở " + file.name);
+      e.target.value = "";
+    };
+
+    $("btnSave").onclick = () => {
+      const doc = active();
+      const blob = new Blob([doc.content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = doc.name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      doc.saved = doc.content;
+      paint(); save();
+      toast("Đã lưu " + doc.name);
+    };
+
+    $("btnUndo").onclick = () => {
+      if (!undo.length) return;
+      redo.push(active().content);
+      const prev = undo.pop();
+      active().content = prev;
+      editor.value = prev;
+      paint(); save();
+    };
+    $("btnRedo").onclick = () => {
+      if (!redo.length) return;
+      undo.push(active().content);
+      const next = redo.pop();
+      active().content = next;
+      editor.value = next;
+      paint(); save();
+    };
+
+    $("btnFind").onclick = () => {
+      $("findBar").classList.add("open");
+      $("findInput").focus();
+    };
+    $("btnFindClose").onclick = () => $("findBar").classList.remove("open");
+    $("btnReplace").onclick = () => {
+      const q = $("findInput").value;
+      if (!q) return;
+      const r = $("replaceInput").value;
+      const i = editor.value.indexOf(q);
+      if (i < 0) { toast("Không thấy"); return; }
+      setEditor(editor.value.slice(0, i) + r + editor.value.slice(i + q.length));
+      editor.selectionStart = editor.selectionEnd = i + r.length;
+    };
+    $("btnReplaceAll").onclick = () => {
+      const q = $("findInput").value;
+      if (!q) return;
+      const r = $("replaceInput").value;
+      setEditor(editor.value.split(q).join(r));
+      toast("Đã thay tất cả");
+    };
+
+    $("lang").onchange = () => {
+      const doc = active();
+      doc.lang = $("lang").value;
+      const base = doc.name.replace(/\.[^.]+$/, "");
+      const ext = {
+        markdown: "md", plain: "txt", javascript: "js", typescript: "ts",
+        python: "py", java: "java", cpp: "cpp", html: "html", css: "css",
+        json: "json", sql: "sql", bash: "sh",
+      }[doc.lang] || "txt";
+      doc.name = base + "." + ext;
+      renderTabs(); paint(); save();
+    };
+
+    $("btnTheme").onclick = () => {
+      theme = theme === "dark" ? "light" : "dark";
+      document.body.dataset.theme = theme;
+      save();
+    };
+
+    let installEvent = null;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
+    window.addEventListener("appinstalled", () => { installEvent = null; toast("Đã cài ứng dụng"); });
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => toast("Không đăng ký được service worker"));
+    }
+    $("btnInstall").onclick = async () => {
+      if (installEvent) {
+        const ev = installEvent;
+        installEvent = null;
+        await ev.prompt();
+        return;
+      }
+      if (!location.protocol.startsWith("http")) {
+        $("installNote").textContent = "Bạn đang mở file trực tiếp trong máy nên Chrome không cho cài. Hãy đưa cả thư mục lên host https rồi mở bằng link.";
+      }
+      $("installSheet").classList.add("open");
+    };
+    $("btnInstallClose").onclick = () => $("installSheet").classList.remove("open");
+    $("installSheet").onclick = (e) => {
+      if (e.target === $("installSheet")) $("installSheet").classList.remove("open");
+    };
+
+    document.addEventListener("keydown", (e) => {
+      const meta = e.metaKey || e.ctrlKey;
+      if (meta && e.key.toLowerCase() === "s") { e.preventDefault(); $("btnSave").click(); }
+      if (meta && e.key.toLowerCase() === "f") { e.preventDefault(); $("btnFind").click(); }
+      if (meta && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); $("btnUndo").click(); }
+      if (meta && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) {
+        e.preventDefault(); $("btnRedo").click();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
